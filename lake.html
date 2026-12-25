@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b3440">
+<title>Câu Cá MN Online - Câu cá thử nghiệm</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102f38;font-family:Arial,sans-serif}
+#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:7px;pointer-events:none;color:#fff}
+.panel{background:#08242ddd;border:1px solid #ffffff35;border-radius:12px;padding:9px 10px;backdrop-filter:blur(7px);box-shadow:0 4px 15px #0003}
+.brand{font-size:12px;font-weight:800;color:#f1d99e}.small{font-size:10px;color:#d2e4dc;margin-top:4px}.stats{text-align:right;font-size:10px;line-height:1.5}
+.bottom{position:fixed;left:10px;right:10px;bottom:12px;display:flex;justify-content:center;pointer-events:none}
+.hint{background:#08242ddd;border:1px solid #ffffff35;border-radius:12px;color:#e6f1eb;text-align:center;padding:9px 12px;font-size:10px;line-height:1.45;max-width:350px}
+.actions{position:fixed;right:10px;bottom:91px;display:flex;flex-direction:column;gap:7px}
+button{border:1px solid #ffffff55;border-radius:12px;background:#0a2b36eF;color:#fff;padding:11px 12px;font-weight:700;font-size:11px;box-shadow:0 3px 10px #0003}
+button.primary{background:linear-gradient(135deg,#f0d994,#b47e3d);color:#172b2b;border:0}
+button:disabled{opacity:.45}
+#notice{position:fixed;left:50%;top:75px;transform:translateX(-50%);max-width:85%;padding:9px 12px;border-radius:10px;background:#092a35ed;color:#f5e2ad;font-size:12px;text-align:center;display:none}
+#bitebar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(82%,330px);padding:15px;border-radius:16px;background:#08242dee;border:1px solid #e7ce91;display:none;text-align:center;color:#fff;box-shadow:0 10px 35px #0007}
+#bitebar strong{color:#f2d795;font-size:16px}#bitebar p{font-size:12px;line-height:1.5}
+#meter{height:12px;background:#334e50;border-radius:20px;overflow:hidden;margin:12px 0}#meterFill{height:100%;width:0;background:linear-gradient(90deg,#75c98c,#f0d17e)}
+#result{position:fixed;left:50%;top:39%;transform:translate(-50%,-50%);display:none;text-align:center;background:#092a35ed;color:#fff;border:1px solid #e7ce91;border-radius:16px;padding:17px 20px;min-width:220px;box-shadow:0 12px 40px #0008}
+#result strong{display:block;color:#f3d796;font-size:19px;margin-bottom:8px}#result span{font-size:13px;line-height:1.6}
+#servicePanel{display:none;position:fixed;left:10px;top:76px;width:min(310px,calc(100% - 20px));z-index:4;color:#fff}
+.serviceTitle{font-size:12px;font-weight:900;color:#f2d795;margin-bottom:7px}.serviceStats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;font-size:9px;color:#d8e8df}.serviceStats span{background:#ffffff12;padding:6px;border-radius:7px}.serviceStats b{display:block;color:#7ee0b4;font-size:11px;margin-top:3px}.serviceButtons{display:flex;gap:6px;margin-top:8px}.serviceButtons button{flex:1;padding:8px 5px;font-size:9px;background:#1d5b50;border-color:#ffffff38}.serviceButtons button:first-child{background:#89533e}.serviceButtons button:disabled{opacity:.45}
+#servicePanel~.bottom{display:none}
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div class="hud">
+ <div class="panel"><div class="brand">🎣 CÂU CÁ MN ONLINE</div><div class="small" id="room">Đang tải hồ câu...</div></div>
+ <div class="panel stats"><div>🎒 Cá bắt: <b id="caught">0</b></div><div>⚖️ Tổng cân: <b id="weight">0.00 kg</b></div><div id="fps">Đang tải 3D...</div></div>
+</div>
+<section id="servicePanel" class="panel" aria-label="Hệ thống hồ câu dịch vụ">
+ <div class="serviceTitle">🎟️ HỒ CÂU DỊCH VỤ</div>
+ <div class="serviceStats"><span>Tiền vốn <b id="serviceMoney">500.000 đ</b></span><span>Vé còn <b id="serviceTime">0 phút</b></span><span>Mồi <b id="serviceBait">0 cục</b></span></div>
+ <div class="serviceButtons"><button id="buyTicket">🎟️ Mua vé 1 giờ · 100k</button><button id="buyBait">🍡 Mua 5 mồi · 30k</button></div>
+</section>
+<div id="notice"></div>
+<div class="actions">
+ <button class="primary" id="cast">🎣 NÉM CẦN</button>
+ <button id="reel" disabled>🌀 KÉO CÁ</button>
+ <button id="slack" disabled>↘️ NHẢ DÂY</button>
+ <button id="back">← SẢNH GAME</button>
+</div>
+<div id="bitebar">
+ <strong>🐟 CÁ ĐANG CẮN CÂU!</strong>
+ <p>Cá đang vùng vẫy dưới nước! Kéo để đưa cá về cầu, nhả dây khi lực căng cao.</p>
+ <div style="font-size:11px;text-align:left;color:#d8e8df">Tiến độ kéo cá</div>
+ <div id="meter"><div id="meterFill"></div></div>
+ <div style="font-size:11px;text-align:left;color:#d8e8df">Lực căng dây</div>
+ <div id="meter" style="height:9px"><div id="tensionFill" style="height:100%;width:12%;background:linear-gradient(90deg,#78c98c,#e7c56d,#df6b54)"></div></div>
+ <small id="timerText">Giữ lực căng vừa phải để không đứt dây.</small>
+</div>
+<div id="result"><strong>🎉 BẮT ĐƯỢC CÁ!</strong><span id="fishInfo"></span><br><button class="primary" id="closeResult">TIẾP TỤC CÂU</button></div>
+<div class="bottom"><div class="hint">Vuốt để xoay góc nhìn • Chụm/mở hai ngón để zoom.<br>Ném cần, chờ cá cắn rồi nhấn KÉO CÁ.</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const visualRoom=Math.max(1,Math.min(10,Number(localStorage.getItem('cauCaMN_selectedRoom')||1)));
+const visualThemes=[
+ {sky:0xa9cbd2,fog:0xa9cbd2,land:0x607d50,water:0x258aa0,leaf:0x2e633e,accent:0xd1df9a},
+ {sky:0xf0c995,fog:0xf0c995,land:0x71834e,water:0x368fa0,leaf:0x35643c,accent:0xe8d28c},
+ {sky:0xa8c6d4,fog:0xa8c6d4,land:0x4f7655,water:0x247f99,leaf:0x285d3d,accent:0x9cbf83},
+ {sky:0x9dc7d0,fog:0x9dc7d0,land:0x557b4d,water:0x238b91,leaf:0x2a6842,accent:0x9bbd78},
+ {sky:0x91b7c4,fog:0x91b7c4,land:0x496d48,water:0x176c85,leaf:0x245337,accent:0x8eaa68},
+ {sky:0xb2d4d9,fog:0xb2d4d9,land:0x64865a,water:0x328d9a,leaf:0x397348,accent:0xb7c98b},
+ {sky:0xb8cbd0,fog:0xb8cbd0,land:0x61764b,water:0x2c8290,leaf:0x315d35,accent:0xa4b87a},
+ {sky:0x9db8c5,fog:0x9db8c5,land:0x4c6b50,water:0x1c7188,leaf:0x28533a,accent:0x83a878},
+ {sky:0x879eaa,fog:0x879eaa,land:0x3e5945,water:0x155c73,leaf:0x1f4933,accent:0x718e69},
+ {sky:0x78909d,fog:0x78909d,land:0x344d3e,water:0x104d66,leaf:0x1b3d2c,accent:0x647d5c}
+];
+const theme=visualThemes[visualRoom-1];
+const root=document.getElementById('world'),scene=new THREE.Scene();scene.background=new THREE.Color(theme.sky);scene.fog=new THREE.Fog(theme.fog,32,105);
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdaf3ff,0x435d45,2));const sun=new THREE.DirectionalLight(0xffe7bb,2.3);sun.position.set(-12,22,8);scene.add(sun);
+const mat=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(140,140),mat(theme.land));ground.rotation.x=-Math.PI/2;ground.position.y=-.42;scene.add(ground);
+const wg=new THREE.PlaneGeometry(46,39,85,75),water=new THREE.Mesh(wg,new THREE.MeshStandardMaterial({color:theme.water,roughness:.2,metalness:.12,transparent:true,opacity:.91}));water.rotation.x=-Math.PI/2;water.position.set(0,0,-3);scene.add(water);const base=wg.attributes.position.array.slice();
+function hill(x,z,sx,sy,sz,c){const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),mat(c));m.position.set(x,sy*.32-.3,z);m.scale.set(sx,sy,sz);scene.add(m)}
+hill(-19,-9,11,3,13,0x58764c);hill(19,-9,11,3,13,0x63804d);hill(-18,12,10,2.5,9,0x4d7049);hill(18,12,10,2.5,9,0x52764a);
+function tree(x,z,s=1){const t=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.22*s,2*s,8),mat(0x65472e));t.position.set(x,.55*s,z);scene.add(t);const c=new THREE.Mesh(new THREE.SphereGeometry(1,14,12),mat(theme.leaf));c.position.set(x,1.85*s,z);c.scale.set(1.05*s,1.3*s,s);scene.add(c)}
+[[-20,-13,1.3],[-14,-18,1],[-21,2,1.1],[-15,13,1.2],[18,-16,1.3],[21,-5,1.1],[16,10,1.2],[10,-19,.9]].forEach(v=>tree(...v));
+
+// Điểm nhấn cảnh quan theo từng hồ: lau sậy, đá bờ hồ và bèo nổi.
+for(let i=0;i<10;i++){
+ const side=i%2===0?-1:1, x=side*(8+(i%3)*2.1), z=-12+(i*3.1);
+ const reed=new THREE.Group();
+ for(let j=0;j<3;j++){
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.8+(j%2)*.25,5),mat(0x55734a));
+  stem.position.set((j-1)*.13,.4,z*0);stem.rotation.z=(j-1)*-.12;reed.add(stem);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.07,.28,5),mat(theme.accent));
+  tip.position.set((j-1)*.13,.88+(j%2)*.25,0);reed.add(tip);
+ }
+ reed.position.set(x,-.05,z);scene.add(reed);
+}
+for(let i=0;i<7;i++){
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.45+(i%3)*.13,0),mat(i%2?0x777d70:0x8b8978));
+ rock.position.set((i-3)*3.2,-.12,-14+(i%2)*2);rock.scale.y=.55;scene.add(rock);
+}
+if(visualRoom===1||visualRoom===7){
+ for(let i=0;i<8;i++){
+  const lily=new THREE.Mesh(new THREE.CircleGeometry(.45+(i%3)*.1,9),mat(0x4d8b55));
+  lily.rotation.x=-Math.PI/2;lily.position.set(-13+(i*3.7),.035,-10+(i%3)*5);scene.add(lily);
+  const bloom=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(0xe7c5d0));
+  bloom.position.set(-13+(i*3.7),.12,-10+(i%3)*5);scene.add(bloom);
+ }
+}
+const dock=new THREE.Mesh(new THREE.BoxGeometry(5.8,.28,2.4),mat(0x765338));dock.position.set(0,.25,8.4);scene.add(dock);
+for(let i=0;i<6;i++){const pl=new THREE.Mesh(new THREE.BoxGeometry(.035,.29,2.35),mat(0x4e3828));pl.position.set(-2.45+i*.98,.25,8.4);scene.add(pl)}
+for(const x of [-2.5,2.5])for(const z of [7.5,9.3]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,1.25,8),mat(0x765338));po.position.set(x,-.28,z);scene.add(po)}
+// Cá 3D với hình dáng khác nhau: cá tra, cá chép, cá rô phi
+const fish = [];
+const fishMaterials = [
+  {body:mat(0x68777a,.42), belly:mat(0xb5b8ad,.55), fin:mat(0x536267,.6)}, // cá tra
+  {body:mat(0xb68b4f,.4), belly:mat(0xd9c69a,.55), fin:mat(0x9b6d3d,.6)}, // cá chép
+  {body:mat(0x788d82,.42), belly:mat(0xc6c9b6,.55), fin:mat(0x65796d,.6)}  // rô phi
+];
+function makeFish(kind, scale=1) {
+  const group = new THREE.Group();
+  const palette = fishMaterials[kind];
+  const bodyLen = kind===0 ? 1.2 : kind===1 ? .92 : .82;
+  const depth = kind===0 ? .29 : kind===1 ? .37 : .34;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1,20,14),palette.body);
+  body.scale.set(bodyLen,.34,depth); body.castShadow=true; group.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(1,16,10),palette.belly);
+  belly.scale.set(bodyLen*.78,.17,depth*.82); belly.position.set(.02,-.19,0); group.add(belly);
+
+  // Đuôi cá tách riêng để có thể quẫy khi bơi.
+  const tailPivot = new THREE.Group();
+  tailPivot.position.x=-bodyLen*.82; group.add(tailPivot);
+  const tailShape = new THREE.Shape();
+  tailShape.moveTo(0,0); tailShape.lineTo(-.48,.38); tailShape.lineTo(-.38,0);
+  tailShape.lineTo(-.48,-.38); tailShape.closePath();
+  const tailGeo = new THREE.ShapeGeometry(tailShape);
+  const tail = new THREE.Mesh(tailGeo,palette.fin);
+  tail.position.z=0; tail.rotation.y=Math.PI/2; tailPivot.add(tail);
+
+  // Vây lưng và hai vây ngực.
+  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(.22,.42,5),palette.fin);
+  dorsal.rotation.z=Math.PI; dorsal.position.set(-.05,.31,0); group.add(dorsal);
+  const anal = new THREE.Mesh(new THREE.ConeGeometry(.16,.29,5),palette.fin);
+  anal.position.set(-.38,-.27,0); group.add(anal);
+  const pectoral=[];
+  for(const side of [-1,1]){
+    const finPivot=new THREE.Group();
+    finPivot.position.set(.12,-.08,side*depth*.78);
+    const fin=new THREE.Mesh(new THREE.ConeGeometry(.13,.38,5),palette.fin);
+    fin.rotation.z=-Math.PI/2; fin.rotation.x=side*.28; finPivot.add(fin);
+    group.add(finPivot); pectoral.push(finPivot);
+
+    const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.058,10,8),mat(0xf1e8d5,.35));
+    eyeWhite.position.set(bodyLen*.72,.075,side*depth*.7); group.add(eyeWhite);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.028,8,8),mat(0x111719,.25));
+    pupil.position.set(bodyLen*.75,.075,side*depth*.86); group.add(pupil);
+    const gill=new THREE.Mesh(new THREE.TorusGeometry(.16,.018,5,12,Math.PI*1.15),palette.fin);
+    gill.position.set(bodyLen*.48,-.005,side*depth*.94);
+    gill.rotation.y=side*Math.PI/2; gill.rotation.z=.15; group.add(gill);
+  }
+
+  if(kind===0){
+    // Cá tra: đầu bè, miệng rộng và hai cặp râu.
+    const mouth=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),mat(0x30383a,.8));
+    mouth.scale.set(1,.48,1.15); mouth.position.set(bodyLen*.94,-.12,0); group.add(mouth);
+    for(const side of [-1,1]){
+      for(let k=0;k<2;k++){
+        const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.009,.014,.32+k*.1,5),palette.body);
+        whisker.position.set(bodyLen*.87,-.12,side*(.08+k*.1));
+        whisker.rotation.z=-1.18+(k*.22); whisker.rotation.x=side*.42; group.add(whisker);
+      }
+    }
+  } else if(kind===1){
+    // Cá chép: vảy ánh vàng hai bên thân.
+    const scaleMat=mat(0xd6b16d,.48);
+    for(const side of [-1,1]){
+      for(let row=0;row<2;row++) for(let col=0;col<5;col++){
+        const sc=new THREE.Mesh(new THREE.SphereGeometry(.075,7,5),scaleMat);
+        sc.scale.set(1,.72,.22);
+        sc.position.set(-.48+col*.22,.02-row*.13,side*(depth*.91));
+        group.add(sc);
+      }
+    }
+    const barbels=[];
+    for(const side of [-1,1]){
+      const b=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.12,5),palette.fin);
+      b.position.set(bodyLen*.88,-.11,side*.08);b.rotation.z=-1.1;group.add(b);
+    }
+  } else {
+    // Cá rô phi: thân dẹt và các sọc dọc đặc trưng.
+    const stripeMat=mat(0x4e6259,.75);
+    for(const side of [-1,1]) for(let j=0;j<4;j++){
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.035,.43,.012),stripeMat);
+      stripe.position.set(-.32+j*.19,.015,side*(depth*.98));
+      stripe.rotation.z=-.12;group.add(stripe);
+    }
+  }
+  group.userData.tailPivot=tailPivot;
+  group.userData.pectoral=pectoral;
+  group.scale.setScalar(scale);
+  return group;
+}
+for(let i=0;i<12;i++){
+  const kind=i<4?0:(i<8?1:2);
+  const size=kind===0?(.85+Math.random()*.45):(.75+Math.random()*.4);
+  const g=makeFish(kind,size);
+  g.position.set((Math.random()-.5)*23,-.72-Math.random()*1.15,-7+Math.random()*12);
+  scene.add(g);
+  fish.push({g,kind,phase:Math.random()*6.28,speed:.22+Math.random()*.22,x:g.position.x,z:g.position.z,approach:false});
+}
+// Nhân vật ngư thủ ngồi câu trên cầu gỗ (mô hình 3D thử nghiệm)
+const angler = new THREE.Group();
+scene.add(angler);
+const skinMat = mat(0xd6a078, .85);
+const clothesMat = mat(0x2d765f, .9);
+const pantsMat = mat(0x303c46, .95);
+const shoeMat = mat(0x20282b, .95);
+const hairMat = mat(0x30251e, 1);
+function part(geo, material, x, y, z, sx=1, sy=1, sz=1, parent=angler) {
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz);
+  mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
+  return mesh;
+}
+// Đặt người câu ở phía trái cầu, quay mặt về hồ (hướng -Z)
+angler.position.set(-1.15, .42, 8.45);
+const torso = part(new THREE.CapsuleGeometry(.29,.48,5,10), clothesMat, 0,.98,0, 1,.95,.72);
+torso.rotation.x = -.16;
+part(new THREE.SphereGeometry(.22,16,12), skinMat, 0,1.68,-.12, .95,1.05,.92);
+part(new THREE.SphereGeometry(.225,16,10), hairMat, 0,1.79,-.15, 1,.55,1);
+// Mũ lưỡi trai
+part(new THREE.CylinderGeometry(.23,.23,.07,16), mat(0x3b594d), 0,1.91,-.12, 1,1,1);
+part(new THREE.BoxGeometry(.28,.035,.17), mat(0x3b594d), 0,1.89,.08);
+// Chân gập về phía trước
+const leftThigh = part(new THREE.CapsuleGeometry(.12,.48,4,8), pantsMat, -.18,.55,.25);
+leftThigh.rotation.x = Math.PI/2.4;
+const rightThigh = part(new THREE.CapsuleGeometry(.12,.48,4,8), pantsMat, .18,.55,.25);
+rightThigh.rotation.x = Math.PI/2.4;
+part(new THREE.CapsuleGeometry(.105,.28,4,8), pantsMat, -.18,.25,.53, 1,1,1);
+part(new THREE.CapsuleGeometry(.105,.28,4,8), pantsMat, .18,.25,.53, 1,1,1);
+part(new THREE.BoxGeometry(.22,.12,.32), shoeMat, -.18,.13,.66);
+part(new THREE.BoxGeometry(.22,.12,.32), shoeMat, .18,.13,.66);
+// Hai tay đưa ra phía trước, giữ cần
+const armL = part(new THREE.CapsuleGeometry(.075,.42,4,8), clothesMat, -.29,1.12,.13);
+armL.rotation.x = -1.0; armL.rotation.z = -.28;
+const armR = part(new THREE.CapsuleGeometry(.075,.42,4,8), clothesMat, .29,1.12,.13);
+armR.rotation.x = -1.0; armR.rotation.z = .28;
+part(new THREE.SphereGeometry(.09,12,10), skinMat, -.12,1.05,.48);
+part(new THREE.SphereGeometry(.09,12,10), skinMat, .12,1.05,.48);
+// Cần câu: cán và đầu cần hướng ra mặt hồ
+const rodMat = mat(0x4b3020, .45);
+const rodStart = new THREE.Vector3(.05,1.08,.52);
+const rodTip = new THREE.Vector3(.9,2.35,-5.7);
+const rodGeo = new THREE.CylinderGeometry(.018,.045,rodStart.distanceTo(rodTip),8);
+const rod = new THREE.Mesh(rodGeo, rodMat);
+rod.position.copy(rodStart).add(rodTip).multiplyScalar(.5);
+rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), rodTip.clone().sub(rodStart).normalize());
+angler.add(rod);
+const rodRingMat = mat(0xc5a66d,.5);
+for(let i=1;i<=3;i++){
+  const t=i/4, pos=rodStart.clone().lerp(rodTip,t);
+  const ringPart=part(new THREE.TorusGeometry(.027,.008,6,10),rodRingMat,pos.x,pos.y,pos.z);
+  ringPart.quaternion.copy(rod.quaternion);
+}
+// Phao và dây câu
+const lineMat=new THREE.LineBasicMaterial({color:0xf4f0d9});
+const lineGeo=new THREE.BufferGeometry().setFromPoints([rodTip.clone().add(angler.position),new THREE.Vector3(1.7,.2,2.2)]);
+const line=new THREE.Line(lineGeo,lineMat);scene.add(line);
+const bobber=new THREE.Group();const rb=new THREE.Mesh(new THREE.SphereGeometry(.12,14,10),mat(0xe34c3b,.3));rb.scale.y=1.25;rb.position.y=.17;bobber.add(rb);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.24,8),mat(0xf2eee0));stem.position.y=-.01;bobber.add(stem);bobber.position.set(1.7,.08,2.2);scene.add(bobber);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.15,.2,40),new THREE.MeshBasicMaterial({color:0xc4edf0,transparent:true,opacity:.4,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(1.7,.06,2.2);scene.add(ring);
+// Vợt cá đặt cạnh cầu; sẽ được đưa ra khi cá gần lên bờ.
+const landingNet=new THREE.Group();
+const netHandle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,2.0,8),mat(0x68472c));
+netHandle.rotation.x=Math.PI/2;netHandle.position.set(0,0,.82);landingNet.add(netHandle);
+const netRim=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,8,24),mat(0xb8b8a0));
+netRim.position.set(0,0,-.12);landingNet.add(netRim);
+const netMesh=new THREE.Mesh(new THREE.CircleGeometry(.59,24),new THREE.MeshBasicMaterial({color:0x9db8a5,wireframe:true,transparent:true,opacity:.65,side:THREE.DoubleSide}));
+netMesh.position.set(0,-.08,-.12);landingNet.add(netMesh);
+landingNet.position.set(2.15,.65,8.1);landingNet.rotation.x=-.25;landingNet.visible=false;scene.add(landingNet);
+// Vòng sóng và giọt nước tạo hiệu ứng cá quẫy.
+const splashRing=new THREE.Mesh(new THREE.RingGeometry(.18,.28,24),new THREE.MeshBasicMaterial({color:0xd7f7ff,transparent:true,opacity:.7,side:THREE.DoubleSide}));
+splashRing.rotation.x=-Math.PI/2;splashRing.visible=false;scene.add(splashRing);
+const splashDrops=[];
+for(let i=0;i<9;i++){const drop=new THREE.Mesh(new THREE.SphereGeometry(.055,7,6),new THREE.MeshBasicMaterial({color:0xc8efff,transparent:true,opacity:.8}));drop.visible=false;scene.add(drop);splashDrops.push(drop)}
+let splashUntil=0;
+function makeSplash(pos,time){splashRing.position.set(pos.x,.07,pos.z);splashRing.scale.setScalar(1);splashRing.visible=true;splashUntil=time+.42;splashDrops.forEach((d,i)=>{const a=i/9*Math.PI*2;d.position.set(pos.x,pos.y+.12,pos.z);d.userData.vx=Math.cos(a)*(.8+Math.random()*.8);d.userData.vy=1.3+Math.random()*1.4;d.userData.vz=Math.sin(a)*(.8+Math.random()*.8);d.visible=true})}
+
+let yaw=0,pitch=.2,distance=19,drag=false,lastX=0,lastY=0,pinch=0;const pointers=new Map();
+renderer.domElement.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});drag=pointers.size===1;lastX=e.clientX;lastY=e.clientY;if(pointers.size===2){const p=[...pointers.values()];pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&drag){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.02,.58);lastX=e.clientX;lastY=e.clientY}else if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch)distance=THREE.MathUtils.clamp(distance-(d-pinch)*.025,12,30);pinch=d}});
+function release(e){pointers.delete(e.pointerId);drag=false;pinch=0}renderer.domElement.addEventListener('pointerup',release);renderer.domElement.addEventListener('pointercancel',release);
+let state='idle',biteAt=0,pull=0,tension=12,caught=0,total=0,fishWeight=0,noticeTimer=0,lastFightTick=0;
+let rodLevel=Math.max(1,Math.min(5,Number(localStorage.getItem('cauCaMN_rodLevel')||1)));let reelLevel=Math.max(1,Math.min(5,Number(localStorage.getItem('cauCaMN_reelLevel')||1)));let lineLevel=Math.max(1,Math.min(5,Number(localStorage.getItem('cauCaMN_lineLevel')||1)));let netLevel=Math.max(1,Math.min(5,Number(localStorage.getItem('cauCaMN_netLevel')||1)));let baitCount=Math.max(0,Number(localStorage.getItem('cauCaMN_bait')||10));let premiumBait=Math.max(0,Number(localStorage.getItem('cauCaMN_premiumBait')||0));
+let currentCatch=null,hookedFish=null,premiumBoost=false;
+const pondData=[
+ {name:'Hồ Sen Xanh',fish:['Cá rô phi','Cá chép'],min:0.8,max:5.5,mult:1.0},
+ {name:'Hồ Bình Minh',fish:['Cá chép','Cá mè'],min:1.2,max:7,mult:1.05},
+ {name:'Hồ Gió Mát',fish:['Cá tra','Cá trê'],min:2,max:10,mult:1.15},
+ {name:'Hồ Miền Tây',fish:['Cá tra','Cá basa'],min:2.5,max:12,mult:1.2},
+ {name:'Hồ Đại Ngư',fish:['Cá tra lớn','Cá hú'],min:5,max:18,mult:1.45},
+ {name:'Hồ Tràm Xanh',fish:['Cá lóc','Cá trê'],min:1.5,max:9,mult:1.15},
+ {name:'Hồ Cây Đa',fish:['Cá chép','Cá mè'],min:1,max:8,mult:1.05},
+ {name:'Hồ Sông Nước',fish:['Cá basa','Cá hú'],min:4,max:16,mult:1.35},
+ {name:'Hồ Thử Thách',fish:['Cá tra khủng','Cá lóc'],min:7,max:22,mult:1.65},
+ {name:'Hồ Cao Thủ',fish:['Cá tra đại ngư','Cá đen'],min:10,max:30,mult:2.0}
+];
+const selectedRoom=Math.max(1,Math.min(10,Number(localStorage.getItem('cauCaMN_selectedRoom')||1)));
+const pond=pondData[selectedRoom-1];
+document.getElementById('room').textContent=pond.name+' • Phòng '+String(selectedRoom).padStart(2,'0');
+// Hồ Miền Tây (phòng 04) tích hợp chế độ hồ câu dịch vụ từ hệ thống người chơi cung cấp.
+const serviceMode=selectedRoom===4;
+const serviceMoneyKey='cauCaMN_serviceMoney',serviceTimeKey='cauCaMN_serviceMinutes',serviceBaitKey='cauCaMN_serviceBait';
+let serviceMoney=Number(localStorage.getItem(serviceMoneyKey));if(!Number.isFinite(serviceMoney)||localStorage.getItem(serviceMoneyKey)===null){serviceMoney=500000;localStorage.setItem(serviceMoneyKey,String(serviceMoney));}
+let serviceMinutes=Number(localStorage.getItem(serviceTimeKey)||0);
+if(serviceMode){baitCount=Math.max(0,Number(localStorage.getItem(serviceBaitKey)||0));}
+function moneyVND(n){return Math.round(n).toLocaleString('vi-VN')+' đ'}
+function saveService(){localStorage.setItem(serviceMoneyKey,String(serviceMoney));localStorage.setItem(serviceTimeKey,String(serviceMinutes));localStorage.setItem(serviceBaitKey,String(baitCount));updateServiceUI()}
+function updateServiceUI(){document.getElementById('serviceMoney').textContent=moneyVND(serviceMoney);document.getElementById('serviceTime').textContent=serviceMinutes+' phút';document.getElementById('serviceBait').textContent=baitCount+' cục';}
+if(serviceMode){document.getElementById('servicePanel').style.display='block';document.getElementById('room').textContent=pond.name+' • HỒ DỊCH VỤ';updateServiceUI();}
+document.getElementById('buyTicket').onclick=()=>{if(!serviceMode)return;if(serviceMoney<100000){say('Không đủ tiền mua vé câu 100.000 đ.');return;}serviceMoney-=100000;serviceMinutes+=60;saveService();say('Đã mua vé câu 60 phút!');};
+document.getElementById('buyBait').onclick=()=>{if(!serviceMode)return;if(serviceMoney<30000){say('Không đủ tiền mua 5 cục mồi 30.000 đ.');return;}serviceMoney-=30000;baitCount+=5;saveService();say('Đã mua 5 cục mồi cám.');};
+setInterval(()=>{if(!serviceMode||serviceMinutes<=0)return;serviceMinutes--;saveService();if(serviceMinutes===0){if(state==='waiting'||state==='bite')loseFish('Đã hết giờ vé câu! Cá đã thoát.');say('⏰ Hết giờ câu! Hãy mua thêm vé để tiếp tục.');}},1000);
+const serviceFishPool=[
+ {name:'Cá Rô Phi',minW:.5,maxW:1.5,pricePerKg:20000,rate:30,bonus:0},
+ {name:'Cá Chép',minW:1.5,maxW:4,pricePerKg:40000,rate:25,bonus:0},
+ {name:'Cá Chim Trắng',minW:1,maxW:3.5,pricePerKg:35000,rate:20,bonus:0},
+ {name:'Cá Tra',minW:3,maxW:8,pricePerKg:25000,rate:15,bonus:0},
+ {name:'Cá Basa',minW:2.5,maxW:6,pricePerKg:25000,rate:7,bonus:0},
+ {name:'👑 Cá Tra Đeo Khuyên',minW:10,maxW:18,pricePerKg:30000,rate:3,bonus:300000}
+];
+function rollServiceCatch(){const r=Math.random()*100;let totalRate=0,chosen=serviceFishPool[0];for(const f of serviceFishPool){totalRate+=f.rate;if(r<totalRate){chosen=f;break;}}const weight=+(chosen.minW+Math.random()*(chosen.maxW-chosen.minW)).toFixed(2);return{name:chosen.name,rarity:chosen.bonus?'Giải thưởng':'Thường',weight,price:Math.round(weight*chosen.pricePerKg)+chosen.bonus,power:Math.min(2.8,Math.max(.8,weight/8)),currency:'vnd',bonus:chosen.bonus};}
+
+
+const notice=document.getElementById('notice'),bitebar=document.getElementById('bitebar'),fill=document.getElementById('meterFill'),tensionFill=document.getElementById('tensionFill'),reel=document.getElementById('reel'),slack=document.getElementById('slack'),cast=document.getElementById('cast');
+function say(s){notice.textContent=s;notice.style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.style.display='none',2400)}
+function updateFightUI(){fill.style.width=pull+'%';tensionFill.style.width=tension+'%';}
+function setState(s){state=s;cast.disabled=s!=='idle';reel.disabled=s!=='bite';slack.disabled=s!=='bite';}
+function loseFish(reason){setState('idle');bitebar.style.display='none';rod.rotation.z=0;angler.position.y=.42;landingNet.visible=false;splashRing.visible=false;splashDrops.forEach(d=>d.visible=false);if(hookedFish){hookedFish.approach=false;hookedFish=null;}say(reason);}
+function rollCatch(){
+ const r=Math.random()*(premiumBoost?0.5:1);premiumBoost=false;
+ let rarity='Thường',name=pond.fish[Math.floor(Math.random()*pond.fish.length)];
+ let min=pond.min,max=pond.max,mult=pond.mult;
+ if(r<.012){
+   rarity='Huyền thoại';
+   name=selectedRoom>=8?'Cá tra khổng lồ':'Cá chép vàng hoàng kim';
+   min=selectedRoom>=8?22:8;max=selectedRoom>=8?50:22;mult*=5;
+ }else if(r<.09){
+   rarity='Hiếm';
+   name=selectedRoom>=5?'Cá tra bạch kim':'Cá chép vàng';
+   min=Math.max(4,pond.min*1.7);max=pond.max*1.65;mult*=2.4;
+ }
+ const weight=+(min+Math.random()*(max-min)+(rodLevel-1)*.35+(netLevel-1)*.12).toFixed(2);
+ const power=Math.min(2.8,Math.max(.8,weight/Math.max(5,pond.max)));
+ return {name,rarity,weight,price:Math.round(weight*65*mult),power};
+}
+cast.onclick=()=>{if(state!=='idle')return;if(serviceMode&&serviceMinutes<=0){say('Bạn cần mua vé câu 100.000 đ trước khi ném cần.');return;}if(baitCount<=0){say(serviceMode?'Bạn đã hết mồi! Hãy mua 5 cục mồi.':'Bạn đã hết mồi! Hãy về sảnh mở Cửa hàng.');return;}if(!serviceMode&&premiumBait>0){premiumBait--;premiumBoost=true;localStorage.setItem('cauCaMN_premiumBait',String(premiumBait));}else{premiumBoost=false;if(!serviceMode&&premiumBait>0){premiumBait--;localStorage.setItem('cauCaMN_premiumBait',String(premiumBait));}else{baitCount--;if(serviceMode)saveService();else localStorage.setItem('cauCaMN_bait',String(baitCount));}}setState('waiting');bobber.position.set(1.7,.08,2.2);pull=0;tension=12;updateFightUI();say('Đã ném cần! Còn '+baitCount+' mồi. Chờ cá cắn...');setTimeout(()=>{if(state!=='waiting')return;setState('bite');currentCatch=serviceMode?rollServiceCatch():rollCatch();hookedFish=fish.reduce((best,f)=>{const d=Math.hypot(f.g.position.x- bobber.position.x,f.g.position.z-bobber.position.z);return !best||d<best.d?{f,d}:best;},null)?.f||null;if(hookedFish)hookedFish.approach=true;pull=0;tension=24+currentCatch.power*8;biteAt=performance.now();lastFightTick=biteAt;bitebar.style.display='block';updateFightUI();say(currentCatch.rarity==='Thường'?'Cá đã ăn mồi! Điều chỉnh lực kéo thật khéo.':'✨ '+currentCatch.rarity+'! '+currentCatch.name+' đã cắn câu!');},3500+Math.random()*3500)};
+reel.onclick=()=>{if(state!=='bite')return;const power=currentCatch?.power||1;pull=Math.min(100,pull+((13+Math.random()*4)*(1+(reelLevel-1)*.13))/power);tension=Math.min(120,tension+Math.max(5,((18+power*8)-rodLevel*2-lineLevel*2))+Math.random()*5*power/(1+(lineLevel-1)*.12));updateFightUI();if(tension>=100){loseFish('Dây câu bị đứt! Bạn kéo quá mạnh.');return;}if(pull>=100)landFish()};
+slack.onclick=()=>{if(state!=='bite')return;tension=Math.max(8,tension-24);pull=Math.max(0,pull-2);updateFightUI();say('Đã nhả dây, giảm lực căng.');};
+function landFish(){if(state!=='bite')return;setState('idle');bitebar.style.display='none';rod.rotation.z=0;angler.position.y=.42;landingNet.visible=false;splashRing.visible=false;splashDrops.forEach(d=>d.visible=false);if(hookedFish){hookedFish.g.position.set(-.9,1.0,8.0);hookedFish.g.rotation.y=Math.PI;hookedFish.approach=false;hookedFish=null;}const caughtFish=currentCatch||rollCatch();const name=caughtFish.name;fishWeight=caughtFish.weight;caught++;total+=fishWeight;document.getElementById('caught').textContent=caught;document.getElementById('weight').textContent=total.toFixed(2)+' kg';document.getElementById('fishInfo').textContent='✨ '+caughtFish.rarity+' • '+name+' • '+fishWeight.toFixed(2)+' kg • '+(fishWeight>=20?'CÁ KHỦNG':fishWeight>=10?'CÁ LỚN':'')+' • '+(caughtFish.currency==='vnd'?moneyVND(caughtFish.price):caughtFish.price.toLocaleString('vi-VN')+' xu');try{const bag=JSON.parse(localStorage.getItem('cauCaMN_fishBag')||'[]');const fish={id:Date.now()+Math.floor(Math.random()*1000),name,rarity:caughtFish.rarity,weight:fishWeight,price:caughtFish.price,currency:caughtFish.currency||'coin',date:new Date().toLocaleString('vi-VN')};bag.push(fish);localStorage.setItem('cauCaMN_fishBag',JSON.stringify(bag));if(localStorage.getItem('cauCaMN_coins')===null)localStorage.setItem('cauCaMN_coins','1000');const xpGain=Math.max(20,Math.round(fishWeight*12));localStorage.setItem('cauCaMN_xp',String(Number(localStorage.getItem('cauCaMN_xp')||0)+xpGain));const today=new Date().toLocaleDateString('en-CA');let daily=JSON.parse(localStorage.getItem('cauCaMN_daily')||'{}');if(daily.day!==today)daily={day:today,catches:0,sold:0,claimed:[]};daily.catches=Number(daily.catches||0)+1;localStorage.setItem('cauCaMN_daily',JSON.stringify(daily));const xpGain=Math.max(20,Math.round(fishWeight*12));localStorage.setItem('cauCaMN_xp',String(Number(localStorage.getItem('cauCaMN_xp')||0)+xpGain));const today=new Date().toLocaleDateString('en-CA');let daily=JSON.parse(localStorage.getItem('cauCaMN_daily')||'{}');if(daily.day!==today)daily={day:today,catches:0,sold:0,claimed:[]};daily.catches=Number(daily.catches||0)+1;localStorage.setItem('cauCaMN_daily',JSON.stringify(daily));}catch(e){say('Không lưu được cá: hãy bật bộ nhớ trình duyệt.');}document.getElementById('result').style.display='block'}
+document.getElementById('closeResult').onclick=()=>{document.getElementById('result').style.display='none';say('Bạn có thể ném cần câu tiếp!')};
+document.getElementById('back').onclick=()=>location.href='lobby.html';
+let frame=0,lastFps=performance.now();
+function animate(t){requestAnimationFrame(animate);const time=t*.001,a=wg.attributes.position;for(let i=0;i<a.count;i++){const x=base[i*3],z=base[i*3+1];a.setZ(i,Math.sin(x*.5+time*1.2)*.045+Math.cos(z*.55+time)*.035)}a.needsUpdate=true;wg.computeVertexNormals();
+fish.forEach(f=>{const q=time*f.speed+f.phase;
+ f.g.userData.tailPivot.rotation.y=Math.sin(q*5.2)*.48;
+ f.g.userData.pectoral.forEach((fin,i)=>{fin.rotation.y=Math.sin(q*4.2+i)*.22;});
+ if(state==='bite'&&f===hookedFish){
+   // Cá đã dính lưỡi: kéo dần về cầu, vùng vẫy và trồi lên khi gần bờ.
+   const progress=pull/100, targetX=-.85, targetZ=7.55;
+   f.g.position.x=1.7+(targetX-1.7)*progress+Math.sin(time*8)*(.12+currentCatch.power*.045);
+   f.g.position.z=2.2+(targetZ-2.2)*progress;
+   f.g.position.y=-.72+Math.sin(time*(7+currentCatch.power))*Math.min(.65,.12+progress*.55);
+   f.g.rotation.y=Math.PI*.5+Math.sin(time*6)*.28;
+   f.g.rotation.z=Math.sin(time*7)*(.12+currentCatch.power*.035);
+ }else if(state==='waiting'||state==='bite'){
+   const targetX=1.7+(f.kind===0?-.35:.35), targetZ=2.2+(f.kind===0?-.5:.55);
+   const dx=targetX-f.g.position.x, dz=targetZ-f.g.position.z;
+   const near=Math.hypot(dx,dz);
+   if(near>1.15){f.g.position.x+=dx*.0018;f.g.position.z+=dz*.0018;}
+   f.g.rotation.y=Math.atan2(dx,dz);f.g.rotation.z=0;
+   f.g.position.y=-.72+Math.sin(q*1.4)*.16;
+ }else{
+   f.g.position.x=f.x+Math.sin(q)*1.6;
+   f.g.position.z=f.z+Math.cos(q*.7)*.8;
+   f.g.rotation.y=Math.cos(q)*.35;f.g.rotation.z=0;
+   f.g.position.y=-.72+Math.sin(q*1.4)*.16;
+ }
+});
+if(state==='bite'){
+ const progress=pull/100;angler.position.y=.42+Math.sin(time*5)*.035+Math.min(.12,tension/100*.12);
+ landingNet.visible=progress>.62;
+ landingNet.position.set(1.45+Math.sin(time*2)*.12,.55+Math.max(0,progress-.62)*.5,7.55);
+ landingNet.rotation.z=Math.sin(time*3)*.08;
+ if(hookedFish){const w=currentCatch?.weight||3;const visualScale=THREE.MathUtils.clamp(.72+w*.025,.78,1.65);hookedFish.g.scale.setScalar(visualScale);}
+ if(hookedFish&&Math.sin(time*(3.2+(currentCatch?.power||1)))>.94&&time>splashUntil){makeSplash(hookedFish.g.position,time)}
+}else{angler.position.y=.42;landingNet.visible=false}
+if(splashRing.visible){const age=Math.max(0,1-(splashUntil-time)/.42);splashRing.scale.setScalar(1+age*2.8);splashRing.material.opacity=Math.max(0,.7*(1-age));splashDrops.forEach(d=>{if(!d.visible)return;d.position.x+=d.userData.vx*.016;d.position.y+=d.userData.vy*.016;d.position.z+=d.userData.vz*.016;d.userData.vy-=.055;if(d.position.y<.08)d.visible=false});if(time>=splashUntil){splashRing.visible=false;splashDrops.forEach(d=>d.visible=false)}}
+bobber.position.y=.08+Math.sin(time*2)*.045;const lineEnd=(state==='bite'&&hookedFish)?hookedFish.g.position.clone().add(new THREE.Vector3(.1,.08,0)):bobber.position.clone().add(new THREE.Vector3(0,.15,0));line.geometry.setFromPoints([rodTip.clone().add(angler.position),lineEnd]);if(state==='bite'){
+ const now=performance.now(),dt=Math.min(.06,(now-lastFightTick)/1000);lastFightTick=now;
+ const elapsed=(now-biteAt)/1000;
+ // Cá giật dây theo từng nhịp; lực căng tự giảm nhẹ khi người chơi ngừng kéo.
+ const power=currentCatch?.power||1;const surge=Math.max(0,(Math.sin(time*(2.7+power*.35))+Math.sin(time*1.7)*.35)*Math.min(1.8,power));
+ tension=Math.max(5,tension+(surge>1.0?dt*(11+power*5): -dt*4.5));
+ if(tension>=100){loseFish('Cá giật mạnh làm đứt dây! Hãy điều tiết lực tốt hơn.');}
+ else if(elapsed>Math.min(28,16+power*5)){loseFish('Cá đã thoát khỏi lưỡi câu. Hãy thử lại!');}
+ else{
+   rod.rotation.z=-.02-(tension/100)*(.16+(currentCatch?.power||1)*.055);
+   if(hookedFish)hookedFish.g.scale.setScalar((hookedFish.kind===0?1.05:.95)*(1+(currentCatch?.weight||1)*.004));
+   bobber.position.y=.08+Math.sin(time*2)*.045+(surge>1?.11:0);
+   document.getElementById('timerText').textContent='Lực căng '+Math.round(tension)+'% • Còn '+Math.max(0,Math.ceil(Math.min(28,16+(currentCatch?.power||1)*5)-elapsed))+' giây';
+   updateFightUI();
+ }
+}
+const h=distance*Math.cos(pitch);camera.position.set(Math.sin(yaw)*h,4.8+Math.sin(pitch)*distance,8+Math.cos(yaw)*h);camera.lookAt(0,.6,-1.8);renderer.render(scene,camera);frame++;if(t-lastFps>1000){document.getElementById('fps').textContent='FPS: ~'+frame;frame=0;lastFps=t}}
+requestAnimationFrame(animate);say(serviceMode?'Hồ dịch vụ: mua vé và mồi trước khi câu.':pond.name+' • Cần '+rodLevel+' • Máy '+reelLevel+' • Dây '+lineLevel+' • Vợt '+netLevel+' • Mồi '+baitCount);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
+try{const n=Number(localStorage.getItem('cauCaMN_selectedRoom')||1);document.getElementById('room').textContent='Hồ câu • Phòng '+String(n).padStart(2,'0')}catch(e){}
+</script>
+</body></html>

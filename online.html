@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#092a34"><title>Câu Cá MN Online - Kết nối</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#16434a,#092630 60%,#061a22);color:#fff;font-family:Arial,sans-serif;min-height:100vh;padding:14px}
+main{max-width:650px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:10px}.title{font-size:20px;font-weight:900;color:#f1d99e}.back,button{border:1px solid #537477;background:#16414a;color:#fff;border-radius:10px;padding:10px;font-weight:700}.panel{margin-top:14px;padding:14px;border:1px solid #466b6d;border-radius:15px;background:#102f39}.status{font-size:12px;color:#b7d2ca;margin:8px 0}.status.ok{color:#91e2a7}.status.bad{color:#ffad9e}.row{display:flex;gap:8px}.row>*{min-width:0;flex:1}input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #5b7778;background:#09252e;color:#fff;font-size:14px}h2{font-size:15px;color:#f1d99e;margin:0 0 10px}.players{min-height:50px;color:#d9e9e2;font-size:13px}.chat{height:270px;overflow:auto;background:#08232c;border-radius:10px;padding:10px;font-size:13px}.msg{padding:7px 8px;border-bottom:1px solid #ffffff12;overflow-wrap:anywhere}.msg b{color:#f1d99e}.send{display:flex;gap:8px;margin-top:9px}.send input{flex:1}.send button{background:#b47e3d;color:#172b2b;border:0}.hint{font-size:11px;line-height:1.5;color:#9bbab4;margin-top:10px}.pill{display:inline-block;background:#254d4d;border-radius:20px;padding:5px 9px;font-size:11px}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="title">🎣 KẾT NỐI NGƯ THỦ</div><button class="back" onclick="location.href='lobby.html'">← Sảnh</button></div>
+<section class="panel">
+<h2>🌐 Trạng thái máy chủ</h2><div id="status" class="status">Đang khởi tạo kết nối...</div>
+<div class="row"><div><label class="status">Tên ngư thủ</label><input id="name" maxlength="18" placeholder="Tên trong game"></div><div><label class="status">Phòng câu</label><select id="room"><option value="1">01 - Hồ Sen Xanh</option><option value="2">02 - Hồ Bình Minh</option><option value="3">03 - Hồ Gió Mát</option><option value="4">04 - Hồ Miền Tây</option><option value="5">05 - Hồ Đại Ngư</option><option value="6">06 - Hồ Tràm Xanh</option><option value="7">07 - Hồ Cây Đa</option><option value="8">08 - Hồ Sông Nước</option><option value="9">09 - Hồ Thử Thách</option><option value="10">10 - Hồ Cao Thủ</option></select></div></div>
+<button id="join" style="width:100%;margin-top:10px">VÀO PHÒNG ONLINE</button>
+</section>
+<section class="panel"><h2>👥 Ngư thủ đang có mặt <span class="pill" id="count">0</span></h2><div id="players" class="players">Chưa vào phòng.</div></section>
+<section class="panel"><h2>💬 Trò chuyện trong phòng</h2><div id="chat" class="chat"></div><div class="send"><input id="message" maxlength="180" placeholder="Nhập tin nhắn..."><button id="send">GỬI</button></div><div class="hint">Tin nhắn được đồng bộ trong cùng phòng. Không gửi số điện thoại, mật khẩu hoặc thông tin riêng tư.</div></section>
+<div class="hint">Bước thử nghiệm online: danh sách người chơi và chat dùng Firebase Realtime Database. Hồ 3D, cá và thao tác câu vẫn đang chạy trên máy; chưa phải multiplayer 3D đồng bộ.</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSyBElzPgg8vdrXSkiV2JrldzX3JwSjkyuEs",
+ authDomain:"sieucaucatra.firebaseapp.com",
+ databaseURL:"https://sieucaucatra-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId:"sieucaucatra",
+ storageBucket:"sieucaucatra.firebasestorage.app",
+ messagingSenderId:"17788633707",
+ appId:"1:17788633707:web:66e69d5785283d755e672e",
+ measurementId:"G-84Y08H3M6Z"
+};
+const $=id=>document.getElementById(id);
+let db,uid=null,roomRef=null,chatRef=null,joined=false;
+const status=(s,kind='')=>{$('status').textContent=s;$('status').className='status '+kind};
+let nickname=localStorage.getItem('cauCaMN_playerName')||'NguThu'+Math.floor(100+Math.random()*900);
+try{const c=JSON.parse(localStorage.getItem('cauCaMN_character')||'null');if(c&&c.name)nickname=c.name;}catch(e){}
+$('name').value=nickname;
+$('room').value=localStorage.getItem('cauCaMN_selectedRoom')||'1';
+function cleanName(v){return (v||'').trim().replace(/[<>]/g,'').slice(0,18)||'Ngư thủ';}
+async function start(){
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+  const cred=await firebase.auth().signInAnonymously();uid=cred.user.uid;
+  status('Đã kết nối Firebase. Hãy chọn phòng để vào.','ok');
+ }catch(e){status('Chưa kết nối được: '+(e.code||e.message)+' — kiểm tra Authentication và Rules Firebase.','bad');}
+}
+function leave(){
+ if(roomRef&&uid)roomRef.child(uid).remove().catch(()=>{});
+ if(chatRef){chatRef.off();chatRef=null;}
+ roomRef=null;joined=false;$('players').textContent='Chưa vào phòng.';$('count').textContent='0';$('chat').innerHTML='';
+}
+async function joinRoom(){
+ if(!db||!uid){status('Chưa kết nối máy chủ.','bad');return;}
+ leave();
+ const room=$('room').value;localStorage.setItem('cauCaMN_selectedRoom',room);
+ const name=cleanName($('name').value);$('name').value=name;localStorage.setItem('cauCaMN_playerName',name);
+ roomRef=db.ref('rooms/'+room+'/players');
+ const mine=roomRef.child(uid);
+ try{
+  await mine.onDisconnect().remove();
+  await mine.set({name,joinedAt:firebase.database.ServerValue.TIMESTAMP});
+  roomRef.on('value',snap=>{
+   const data=snap.val()||{};const list=Object.values(data);
+   $('count').textContent=String(list.length);
+   $('players').innerHTML=list.map(x=>'🎣 '+escapeHtml(x.name||'Ngư thủ')).join('<br>')||'Chưa có ai trong phòng.';
+  });
+  chatRef=db.ref('rooms/'+room+'/chat').limitToLast(40);
+  chatRef.on('child_added',snap=>{
+   const m=snap.val()||{};const div=document.createElement('div');div.className='msg';
+   const b=document.createElement('b');b.textContent=(m.name||'Ngư thủ')+': ';
+   const span=document.createElement('span');span.textContent=m.text||'';
+   div.append(b,span);$('chat').appendChild(div);$('chat').scrollTop=$('chat').scrollHeight;
+  });
+  joined=true;status('Bạn đã vào Phòng '+String(room).padStart(2,'0')+'.','ok');
+ }catch(e){status('Không vào được phòng: '+(e.code||e.message),'bad');}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function send(){
+ const text=$('message').value.trim();if(!text)return;
+ if(!joined||!chatRef){status('Bạn cần vào phòng trước.','bad');return;}
+ if(text.length>180)return;
+ try{await chatRef.ref.push({uid,name:cleanName($('name').value),text,createdAt:firebase.database.ServerValue.TIMESTAMP});$('message').value='';}
+ catch(e){status('Gửi tin nhắn thất bại: '+(e.code||e.message),'bad');}
+}
+$('join').onclick=joinRoom;$('send').onclick=send;
+$('message').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+window.addEventListener('pagehide',leave);
+start();
+</script></body></html>

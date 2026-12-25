@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Túi đồ - CÂU CÁ MN ONLINE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#092c36,#0d4b4b 55%,#09252d);color:#eff8ed;font-family:Arial,sans-serif;min-height:100vh}
+header{padding:18px 16px;background:#09242c;border-bottom:1px solid #416b68;position:sticky;top:0}
+h1{font-size:19px;margin:0 0 6px}.sub{font-size:12px;color:#a9c8bd}
+main{max-width:650px;margin:auto;padding:15px}
+.wallet{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px;border:1px solid #668477;border-radius:15px;background:linear-gradient(135deg,#254f47,#173b43);margin-bottom:14px}
+.wallet strong{font-size:23px;color:#f5d88d}.wallet small{display:block;color:#c0d8cc;margin-bottom:5px}.wallet .cash{font-size:17px;color:#7ee0b4;margin-top:8px}
+.panel{background:#123b42;border:1px solid #315d5c;border-radius:15px;padding:14px;margin-bottom:14px}
+.panel h2{font-size:15px;margin:0 0 12px}
+.fish{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #31565a}
+.fish:last-child{border:0}.emoji{font-size:29px;width:40px;text-align:center}.info{flex:1;min-width:0}.info b{display:block;font-size:14px}.info small{color:#a9c8bd;font-size:11px;display:block;margin-top:4px}
+.price{color:#f5d88d;font-weight:bold;font-size:13px;white-space:nowrap}
+.sell{border:0;border-radius:9px;padding:9px 11px;background:#e6c77d;color:#23352d;font-weight:bold}
+button{cursor:pointer}.empty{text-align:center;color:#b3cbc0;padding:28px 8px;font-size:13px}
+.back{width:100%;padding:14px;border:1px solid #64877b;border-radius:12px;background:#1b4a4b;color:white;font-weight:bold}
+.sellall{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#f2d98f,#bb8748);color:#23352d;font-weight:900;margin-bottom:10px}
+.note{font-size:11px;color:#9ebbb1;line-height:1.5;text-align:center;margin:12px 8px}
+</style></head>
+<body>
+<header><h1>🎒 TÚI ĐỒ NGƯ THỦ</h1><div class="sub">CÂU CÁ MN ONLINE • Cá bạn câu được sẽ nằm ở đây</div></header>
+<main>
+ <section class="wallet"><div><small>SỐ DƯ XU</small><strong id="coins">1.000 xu</strong><div class="cash">Tiền vốn: <b id="cash">500.000 đ</b></div></div><div style="font-size:30px">🪙</div></section>
+ <section class="panel"><h2>🐟 CÁ ĐÃ CÂU ĐƯỢC <span id="count"></span></h2><div id="fishList"></div></section>
+ <button class="sellall" id="sellAll">💰 BÁN TẤT CẢ CÁ</button>
+ <button class="back" id="back">← QUAY LẠI SẢNH</button>
+ <p class="note">Giá bán là giá thử nghiệm trong bản mẫu. Dữ liệu được lưu trên trình duyệt của thiết bị này; chưa đồng bộ tài khoản hoặc máy chủ online.</p>
+</main>
+<script>
+const bagKey='cauCaMN_fishBag',coinKey='cauCaMN_coins',cashKey='cauCaMN_serviceMoney';
+function getCash(){let n=Number(localStorage.getItem(cashKey));if(!Number.isFinite(n)||localStorage.getItem(cashKey)===null){n=500000;localStorage.setItem(cashKey,String(n))}return n}
+function vnd(n){return Math.round(n).toLocaleString('vi-VN')+' đ'}
+function readBag(){try{return JSON.parse(localStorage.getItem(bagKey)||'[]')}catch(e){return[]}}
+function getCoins(){let n=Number(localStorage.getItem(coinKey));if(!Number.isFinite(n)||localStorage.getItem(coinKey)===null){n=1000;localStorage.setItem(coinKey,String(n))}return n}
+function money(n){return Math.round(n).toLocaleString('vi-VN')+' xu'}
+function render(){
+ const bag=readBag(),coins=getCoins();document.getElementById('coins').textContent=money(coins);document.getElementById('cash').textContent=vnd(getCash());
+ document.getElementById('count').textContent='('+bag.length+')';
+ const list=document.getElementById('fishList');
+ if(!bag.length){list.innerHTML='<div class="empty">🎣 Chưa có cá nào trong túi.<br>Hãy vào hồ câu và thử câu cá nhé!</div>';return}
+ list.innerHTML=bag.map(f=>`<div class="fish"><div class="emoji">🐟</div><div class="info"><b>${safe(f.name)}</b><small>${safe(f.rarity||'Thường')} • ${Number(f.weight).toFixed(2)} kg • ${safe(f.date||'Vừa câu được')}</small></div><div class="price">${f.currency==='vnd'?vnd(f.price||0):money(f.price||0)}</div><button class="sell" data-id="${Number(f.id)}">Bán</button></div>`).join('');
+ list.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=()=>sellOne(Number(btn.dataset.id)));
+}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function trackSold(n){const day=new Date().toLocaleDateString('en-CA');let d=JSON.parse(localStorage.getItem('cauCaMN_daily')||'{}');if(d.day!==day)d={day,catches:0,sold:0,claimed:[]};d.sold=Number(d.sold||0)+n;localStorage.setItem('cauCaMN_daily',JSON.stringify(d));}
+function trackSold(n){const day=new Date().toLocaleDateString('en-CA');let d=JSON.parse(localStorage.getItem('cauCaMN_daily')||'{}');if(d.day!==day)d={day,catches:0,sold:0,claimed:[]};d.sold=Number(d.sold||0)+n;localStorage.setItem('cauCaMN_daily',JSON.stringify(d));}
+function sellOne(id){let bag=readBag(),fish=bag.find(f=>Number(f.id)===id);if(!fish)return;localStorage.setItem(bagKey,JSON.stringify(bag.filter(f=>Number(f.id)!==id)));trackSold(1);if(fish.currency==='vnd')localStorage.setItem(cashKey,String(getCash()+Number(fish.price||0)));else localStorage.setItem(coinKey,String(getCoins()+Number(fish.price||0)));render()}
+document.getElementById('sellAll').onclick=()=>{const bag=readBag();if(!bag.length){alert('Túi cá đang trống!');return}const earnedCoins=bag.filter(f=>f.currency!=='vnd').reduce((s,f)=>s+Number(f.price||0),0),earnedCash=bag.filter(f=>f.currency==='vnd').reduce((s,f)=>s+Number(f.price||0),0);localStorage.setItem(coinKey,String(getCoins()+earnedCoins));localStorage.setItem(cashKey,String(getCash()+earnedCash));localStorage.setItem(bagKey,'[]');trackSold(bag.length);render();alert('Đã bán cá và nhận '+money(earnedCoins)+' và '+vnd(earnedCash)+'!')};
+document.getElementById('back').onclick=()=>location.href='lobby.html';
+render();
+</script></body></html>

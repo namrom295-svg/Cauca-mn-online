@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#092a34">
+<title>Câu Cá MN Online - Sảnh game</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#092630;color:#fff}
+body{background:linear-gradient(180deg,#173f49,#0b2934 55%,#071b25);padding-bottom:24px}
+.top{padding:17px 15px 14px;background:linear-gradient(120deg,#153f49,#0b2934);border-bottom:1px solid #45666a}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:900;color:#f0d79b;font-size:18px;letter-spacing:.4px}
+.player{font-size:12px;color:#c2d8d1;margin-top:7px}
+.coins{white-space:nowrap;border:1px solid #8a784b;background:#2d382e;border-radius:20px;padding:8px 11px;color:#f4d991;font-weight:700;font-size:12px}
+.wrap{max-width:760px;margin:auto;padding:14px}
+.banner{height:165px;border-radius:17px;position:relative;overflow:hidden;border:1px solid #547777;
+background:linear-gradient(180deg,rgba(5,29,37,.05),rgba(4,24,32,.78)),linear-gradient(145deg,#83a89b,#39716b 45%,#174554 80%,#0c303c)}
+.banner:before{content:"";position:absolute;left:-8%;right:-8%;bottom:-44px;height:115px;background:repeating-linear-gradient(175deg,#5eabb0 0 2px,#26717c 3px 8px,#1c5966 9px 16px);transform:rotate(-2deg);opacity:.9}
+.banner:after{content:"";position:absolute;right:8%;top:12px;width:47px;height:47px;border-radius:50%;background:#e9dba9;box-shadow:0 0 30px #e9dba966}
+.bannertext{position:absolute;z-index:1;left:17px;bottom:17px}
+.bannertext strong{display:block;font-size:20px;color:#f7e3ad;text-shadow:0 2px 5px #000}
+.bannertext span{font-size:11px;color:#e1efea}
+.section{margin-top:17px}
+.heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.heading h2{font-size:15px;margin:0;color:#f0d69b}
+.heading small{font-size:11px;color:#9ebbb6}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.room{background:linear-gradient(145deg,#19424a,#102f39);border:1px solid #45686a;border-radius:13px;padding:12px;text-align:left;color:#fff;min-height:90px}
+.room strong{display:block;font-size:13px;margin-bottom:7px}
+.room span{font-size:11px;color:#a9c8c0}
+.room em{display:inline-block;margin-top:8px;font-style:normal;font-size:10px;color:#f1d18b}
+.room.selected{border:2px solid #e5c47f;background:linear-gradient(145deg,#34564d,#173a40)}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.action{border:1px solid #45666a;background:#143944;color:#e6f1eb;border-radius:12px;padding:13px 5px;font-weight:700;font-size:12px}
+.action .ico{display:block;font-size:22px;margin-bottom:6px}
+.enter{width:100%;margin-top:15px;padding:16px;border:0;border-radius:13px;background:linear-gradient(135deg,#f0d994,#b47e3d);color:#1b302c;font-size:15px;font-weight:900;letter-spacing:.5px}
+#notice{font-size:12px;color:#c7d9ce;text-align:center;min-height:17px;margin-top:10px}
+.footer{text-align:center;color:#789b98;font-size:10px;margin-top:18px}
+@media(min-width:600px){.rooms{grid-template-columns:repeat(5,minmax(0,1fr))}.room{min-height:105px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="topline">
+  <div>
+   <div class="brand">🎣 CÂU CÁ MN ONLINE</div>
+   <div class="player" id="playerName">Ngư thủ mới • Chào mừng bạn!</div>
+  </div>
+  <div class="coins" id="coinDisplay">🪙 1.000 xu</div>
+ </div>
+</header>
+<main class="wrap">
+ <section class="banner">
+  <div class="bannertext"><strong>THIÊN ĐƯỜNG CÂU CÁ</strong><span>Chọn phòng, chuẩn bị cần câu và bắt đầu hành trình!</span></div>
+ </section>
+
+ <section class="section">
+  <div class="heading"><h2>🏞️ CHỌN PHÒNG CÂU</h2><small>10 phòng thử nghiệm</small></div>
+  <div class="rooms" id="rooms">
+   <button class="room selected" data-room="1"><strong>Phòng 01</strong><span>Hồ Sen Xanh</span><em>Cá rô phi, cá chép • Dễ</em></button>
+   <button class="room" data-room="2"><strong>Phòng 02</strong><span>Hồ Bình Minh</span><em>Cá chép, cá mè • Dễ</em></button>
+   <button class="room" data-room="3"><strong>Phòng 03</strong><span>Hồ Gió Mát</span><em>Cá tra, cá trê • Trung bình</em></button>
+   <button class="room" data-room="4"><strong>Phòng 04</strong><span>Hồ Miền Tây</span><em>Hồ dịch vụ • Vé 100.000đ/giờ</em></button>
+   <button class="room" data-room="5"><strong>Phòng 05</strong><span>Hồ Đại Ngư</span><em>Cá tra lớn, cá hú • Khó</em></button>
+   <button class="room" data-room="6"><strong>Phòng 06</strong><span>Hồ Tràm Xanh</span><em>Cá lóc, cá trê • Trung bình</em></button>
+   <button class="room" data-room="7"><strong>Phòng 07</strong><span>Hồ Cây Đa</span><em>Cá chép, cá mè • Dễ</em></button>
+   <button class="room" data-room="8"><strong>Phòng 08</strong><span>Hồ Sông Nước</span><em>Cá basa, cá hú • Khó</em></button>
+   <button class="room" data-room="9"><strong>Phòng 09</strong><span>Hồ Thử Thách</span><em>Cá tra khủng, cá lóc • Rất khó</em></button>
+   <button class="room" data-room="10"><strong>Phòng 10</strong><span>Hồ Cao Thủ</span><em>Cá tra đại ngư, cá đen • Cao thủ</em></button>
+  </div>
+ </section>
+
+ <section class="section">
+  <div class="heading"><h2>🎒 TIỆN ÍCH NGƯ THỦ</h2><small>Tiện ích ngư thủ</small></div>
+  <div class="actions">
+   <button class="action" id="inventory"><span class="ico">🎒</span>Túi đồ</button>
+   <button class="action" id="equipment"><span class="ico">🧰</span>Nâng cấp trang bị</button>
+   <button class="action" id="shop"><span class="ico">🏪</span>Cửa hàng</button>
+   <button class="action" id="profile"><span class="ico">👤</span>Nhân vật</button>
+   <button class="action" id="leaderboard"><span class="ico">🏆</span>Xếp hạng</button>
+   <button class="action" id="online"><span class="ico">🌐</span>Phòng Online</button>
+   <button class="action" id="missions"><span class="ico">📜</span>Nhiệm vụ</button>
+   <button class="action" id="settings"><span class="ico">⚙️</span>Cài đặt</button>
+   <button class="action" id="missions"><span class="ico">📜</span>Nhiệm vụ</button>
+   <button class="action" id="settings"><span class="ico">⚙️</span>Cài đặt</button>
+  </div>
+ </section>
+
+ <button class="enter" id="enter">🎣 VÀO HỒ CÂU</button>
+ <div id="notice">Bạn đang chọn Phòng 01 – Hồ Sen Xanh.</div>
+ <div class="footer">CÂU CÁ MN ONLINE • BẢN CHƠI THỬ</div>
+</main>
+<script>
+let selected=1;
+const rooms=[...document.querySelectorAll('.room')];
+function roomName(n){return rooms.find(x=>Number(x.dataset.room)===n)?.querySelector('span').textContent||'Hồ câu';}
+rooms.forEach(btn=>btn.addEventListener('click',()=>{
+ selected=Number(btn.dataset.room);
+ rooms.forEach(x=>x.classList.toggle('selected',x===btn));
+ document.getElementById('notice').textContent=`Bạn đang chọn Phòng ${String(selected).padStart(2,'0')} – ${roomName(selected)}.`;
+}));
+try{
+ const saved=JSON.parse(localStorage.getItem('cauCaMN_character')||'null');
+ if(saved)document.getElementById('playerName').textContent=(saved.gender==='female'?'Nữ ngư thủ':'Nam ngư thủ')+' • Sẵn sàng ra hồ!';
+}catch(e){}
+document.getElementById('inventory').onclick=()=>location.href='inventory.html';
+document.getElementById('equipment').onclick=()=>location.href='equipment.html';
+document.getElementById('shop').onclick=()=>location.href='shop.html';
+document.getElementById('profile').onclick=()=>location.href='profile.html';
+document.getElementById('leaderboard').onclick=()=>location.href='leaderboard.html';
+document.getElementById('online').onclick=()=>location.href='online.html';
+document.getElementById('missions').onclick=()=>location.href='missions.html';
+document.getElementById('settings').onclick=()=>location.href='settings.html';
+document.getElementById('profile').onclick=()=>location.href='profile.html';
+document.getElementById('missions').onclick=()=>location.href='missions.html';
+document.getElementById('settings').onclick=()=>location.href='settings.html';
+document.getElementById('profile').onclick=()=>location.href='profile.html';
+try{const c=Number(localStorage.getItem('cauCaMN_coins')||1000);document.getElementById('coinDisplay').textContent='🪙 '+c.toLocaleString('vi-VN')+' xu';}catch(e){}
+document.getElementById('enter').onclick=()=>{
+ try{localStorage.setItem('cauCaMN_selectedRoom',String(selected));}catch(e){}
+ document.getElementById('notice').textContent=`Đã chọn Phòng ${String(selected).padStart(2,'0')}. Khu hồ 3D sẽ được kết nối ở bước tiếp theo.`;
+ location.href='lake.html';
+};
+</script>
+</body>
+</html>
